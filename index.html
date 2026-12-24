@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>සාමාන්‍ය ලිපි තැපෑල - User Portal</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Noto Sans Sinhala', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #eef2f5; color: #222; padding-bottom: 84px; }
+    .app-bar { background: #0f5132; color: #fff; padding: 14px 16px; text-align: center; font-size: 18px; font-weight: bold; }
+    .container { max-width: 960px; margin: 16px auto; padding: 0 14px; }
+    .card { background: #fff; border-radius: 10px; padding: 18px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .full-width { grid-column: 1 / -1; }
+    .field-wrap { position: relative; }
+    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #2c3e50; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; background: #fff; }
+
+    /* Auto-complete suggestions dropdown */
+    .suggest-box {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid #94a3b8;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+    }
+    .suggest-box.open { display: block; }
+    .suggest-item {
+      padding: 9px 12px;
+      font-size: 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      line-height: 1.4;
+    }
+    .suggest-item:last-child { border-bottom: none; }
+    .suggest-item:hover, .suggest-item.active { background: #ecfdf5; }
+    .suggest-item mark {
+      background: #fef08a;
+      color: #854d0e;
+      font-weight: bold;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .suggest-sub {
+      display: block;
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .btn { padding: 11px 18px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; color: #fff; cursor: pointer; }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-save { background: #16a34a; width: 100%; }
+    .btn-clear { background: #64748b; }
+    .btn-print { background: #0f766e; white-space: nowrap; }
+
+    /* Rounded light Edit & Delete buttons */
+    .action-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-edit, .btn-del {
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      width: 68px;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    .btn-edit {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .btn-del {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+    .btn-edit:hover, .btn-del:hover {
+      filter: brightness(0.96);
+      transform: translateY(-1px);
+    }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .toolbar input[type="date"] { max-width: 240px; }
+    .status-note { font-size: 13px; color: #475569; margin-top: 10px; text-align: center; }
+
+    .table-responsive { width: 100%; overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { border: 1px solid #334155; padding: 8px; font-size: 14px; }
+    th { background: #f1f5f9; text-align: center; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .total-row { font-weight: bold; background: #f8fafc; }
+
+    .bottom-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #fff;
+      border-top: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+    .bottom-tab { font-weight: bold; color: #0f5132; font-size: 14px; }
+
+    #printHeader { display: none; }
+
+    /* Mobile-safe A4 Preview Modal */
+    .print-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 999;
+      padding: 12px;
+      overflow: auto;
+    }
+    .print-modal.open { display: flex; justify-content: center; align-items: flex-start; }
+    .print-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 794px;
+      padding: 24px;
+      border-radius: 10px;
+      color: #111;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+    }
+    .print-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .toolbar input[type="date"] { max-width: 100%; }
+      .btn-print { width: 100%; }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 15mm; }
+      body { background: #fff; padding: 0; margin: 0; }
+      .app-bar, .no-print, .bottom-bar, .action-col, .note-col, .suggest-box { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; padding: 0; margin: 0; }
+      table { min-width: 100%; }
+      #printHeader { display: block; margin-bottom: 14px; font-size: 14px; line-height: 1.55; }
+      .address-block { margin-bottom: 12px; }
+      .print-date { margin-bottom: 12px; font-weight: bold; }
+      .report-title { text-align: center; font-size: 18px; font-weight: bold; text-decoration: underline; margin: 14px 0; }
+      .print-modal.open { display: block !important; position: static; background: #fff; padding: 0; }
+      .print-sheet { max-width: 100%; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-bar">සාමාන්‍ය ලිපි තැපෑල — User Portal</div>
+
+  <div class="container">
+    <div class="card no-print">
+      <input type="hidden" id="recordId">
+      <div class="form-grid">
+        <div class="field-wrap">
+          <label for="entryDate">දිනය (Date)</label>
+          <input type="date" id="entryDate" onchange="syncFilterAndLoad()">
+        </div>
+        <div class="field-wrap">
+          <label for="serialNo">අනු අංකය</label>
+          <input type="text" id="serialNo" placeholder="1">
+        </div>
+        <div class="full-width field-wrap">
+          <label for="name">නම</label>
+          <input type="text" id="name" placeholder="නම ඇතුළත් කරන්න" autocomplete="off" oninput="showSuggestions('name')" onfocus="showSuggestions('name')">
+          <div id="suggest-name" class="suggest-box"></div>
+        </div>
+        <div class="full-width field-wrap">
+          <label for="address">ලිපිනය</label>
+          <input type="text" id="address" placeholder="ලිපිනය ඇතුළත් කරන්න" autocomplete="off" oninput="showSuggestions('address')" onfocus="showSuggestions('address')">
+          <div id="suggest-address" class="suggest-box"></div>
+        </div>
+        <div class="field-wrap">
+          <label for="fileNo">ගොනු අංකය</label>
+          <input type="text" id="fileNo" placeholder="G/14/2026" autocomplete="off" oninput="showSuggestions('fileNo')" onfocus="showSuggestions('fileNo')">
+          <div id="suggest-fileNo" class="suggest-box"></div>
+        </div>
+        <div class="field-wrap">
+          <label for="priceSelect">ලිපි මිල (රු.)</label>
+          <select id="priceSelect">
+            <option value="">මිල ගණන් load වෙමින් පවතී...</option>
+          </select>
+        </div>
+        <div class="full-width field-wrap">
+          <label for="note">සටහන / Batch No (Optional)</label>
+          <input type="text" id="note" placeholder="උදා: Batch 01 හෝ විශේෂ සටහන">
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-save" id="saveBtn" onclick="submitRecord()">Save Record</button>
+        <button type="button" class="btn btn-clear" onclick="clearForm()">Clear</button>
+      </div>
+      <div class="status-note" id="statusNote"></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar no-print">
+        <input type="date" id="filterDate" onchange="loadRecords()">
+        <button type="button" class="btn btn-print" onclick="printReport()">A4 Report / PDF</button>
+      </div>
+
+      <div id="printHeader">
+        <div class="address-block" id="printPostOffice"></div>
+        <div class="print-date">දිනය: <span id="displayPrintDate"></span></div>
+        <div class="address-block" id="printOffice"></div>
+        <div class="report-title">සාමාන්‍ය ලිපි තැපෑල</div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:9%;">අනු අංකය</th>
+              <th style="width:21%;">නම</th>
+              <th style="width:28%;">ලිපිනය</th>
+              <th style="width:15%;">ගොනු අංකය</th>
+              <th style="width:11%;">මිල (රු.)</th>
+              <th class="note-col" style="width:8%;">සටහන</th>
+              <th class="action-col" style="width:8%;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="7" class="text-center">දත්ත පූරණය වෙමින් පවතී...</td></tr>
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="4" class="text-right">එකතුව:</td>
+              <td class="text-right" id="totalAmount">0.00</td>
+              <td class="note-col"></td>
+              <td class="action-col"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bottom-tab">✉️ සාමාන්‍ය තැපෑල — දත්ත ඇතුළත් කිරීම</div>
+  </div>
+
+  <div id="printModal" class="print-modal" onclick="if(event.target===this) closePrintModal()">
+    <div class="print-sheet">
+      <div class="print-actions no-print">
+        <button type="button" class="btn btn-print" onclick="window.print()">Print / Save PDF</button>
+        <button type="button" class="btn btn-clear" onclick="closePrintModal()">Close</button>
+      </div>
+      <div id="modalReportContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxAnk2f2tndlfAHUqUaGX2ZSWkagTwVl871v5-f9fnpWMjGirFcrSg0XxyDbxrH_n2ZFw/exec';
+    const MAIL_TYPE = 'ordinary';
+    const HISTORY_KEY = 'ordinary_post_history_v1';
+
+    let settingsData = { postOfficeAddress: '', officeAddress: '', prices: [] };
+    let currentRecords = [];
+    let historyItems = loadHistory();
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const today = getLocalToday();
+      document.getElementById('entryDate').value = today;
+      document.getElementById('filterDate').value = today;
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.field-wrap')) {
+          closeAllSuggestions();
+        }
+      });
+
+      await loadSettingsForPortal();
+      await loadRecords();
+    });
+
+    function getLocalToday() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function setStatus(msg) {
+      const el = document.getElementById('statusNote');
+      if (el) el.textContent = msg || '';
+    }
+
+    function loadHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveToHistory(recordsOrSingle) {
+      const list = Array.isArray(recordsOrSingle) ? recordsOrSingle : [recordsOrSingle];
+      const map = new Map();
+
+      historyItems.forEach(item => {
+        const key = `${(item.name || '').trim()}|${(item.address || '').trim()}|${(item.fileNo || '').trim()}`;
+        if (key !== '||') map.set(key, item);
+      });
+
+      list.forEach(rec => {
+        const item = {
+          name: (rec.name || '').trim(),
+          address: (rec.address || '').trim(),
+          fileNo: (rec.fileNo || '').trim(),
+          amount: rec.amount ? String(parseFloat(rec.amount) || rec.amount) : ''
+        };
+        const key = `${item.name}|${item.address}|${item.fileNo}`;
+        if (key !== '||') {
+          map.delete(key);
+          map.set(key, item);
+        }
+      });
+
+      historyItems = Array.from(map.values()).slice(-200);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeRegex(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightMatch(text, query) {
+      const safeText = escapeHtml(text);
+      const q = (query || '').trim();
+      if (!q) return safeText;
+      return safeText.replace(new RegExp(`(${escapeRegex(q)})`, 'gi'), '<mark>$1</mark>');
+    }
+
+    function closeAllSuggestions() {
+      document.querySelectorAll('.suggest-box').forEach(box => {
+        box.classList.remove('open');
+        box.innerHTML = '';
+      });
+    }
+
+    function showSuggestions(field) {
+      const input = document.getElementById(field);
+      const box = document.getElementById(`suggest-${field}`);
+      if (!input || !box) return;
+
+      const query = input.value.trim().toLowerCase();
+      const combined = [...historyItems, ...currentRecords];
+      const seen = new Set();
+      const matches = [];
+
+      for (let i = combined.length - 1; i >= 0; i--) {
+        const rec = combined[i];
+        const val = (rec[field] || '').trim();
+        if (!val) continue;
+        if (query && !val.toLowerCase().includes(query)) continue;
+        const dedupeKey = `${val.toLowerCase()}|${(rec.address || '').toLowerCase()}|${(rec.fileNo || '').toLowerCase()}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+        matches.push(rec);
+        if (matches.length >= 8) break;
+      }
+
+      if (!matches.length) {
+        box.classList.remove('open');
+        box.innerHTML = '';
+        return;
+      }
+
+      box.innerHTML = '';
+      matches.forEach(rec => {
+        const div = document.createElement('div');
+        div.className = 'suggest-item';
+        const mainHtml = highlightMatch(rec[field], input.value.trim());
+        const subParts = [];
+        if (field !== 'name' && rec.name) subParts.push(`නම: ${escapeHtml(rec.name)}`);
+        if (field !== 'address' && rec.address) subParts.push(`ලිපිනය: ${escapeHtml(rec.address)}`);
+        if (field !== 'fileNo' && rec.fileNo) subParts.push(`ගොනු අංකය: ${escapeHtml(rec.fileNo)}`);
+
+        div.innerHTML = mainHtml + (subParts.length ? `<span class="suggest-sub">${subParts.join(' • ')}</span>` : '');
+        div.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          applySuggestion(rec);
+          closeAllSuggestions();
+        });
+        box.appendChild(div);
+      });
+
+      box.classList.add('open');
+    }
+
+    function applySuggestion(rec) {
+      if (rec.name) document.getElementById('name').value = rec.name;
+      if (rec.address) document.getElementById('address').value = rec.address;
+      if (rec.fileNo) document.getElementById('fileNo').value = rec.fileNo;
+      if (rec.amount) {
+        const priceSelect = document.getElementById('priceSelect');
+        const val = String(parseFloat(rec.amount) || rec.amount);
+        if ([...priceSelect.options].some(opt => opt.value === val)) {
+          priceSelect.value = val;
+        }
+      }
+    }
+
+    function formatAddressLines(rawText) {
+      if (!rawText) return '';
+      return String(rawText)
+        .split(',')
+        .map(part => part.trim())
+        .filter(Boolean)
+        .join('<br>');
+    }
+
+    async function loadSettingsForPortal() {
+      const select = document.getElementById('priceSelect');
+      try {
+        const res = await fetch(`${API_URL}?action=getSettings&type=${MAIL_TYPE}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        let prices = [];
+        if (Array.isArray(data.prices)) {
+          prices = data.prices.map(p => String(p).trim()).filter(Boolean);
+        } else if (typeof data.prices === 'string') {
+          prices = data.prices.split(',').map(p => p.trim()).filter(Boolean);
+        }
+
+        settingsData = {
+          postOfficeAddress: data.postOfficeAddress || '',
+          officeAddress: data.officeAddress || '',
+          prices
+        };
+
+        select.innerHTML = '<option value="">-- මිල තෝරන්න --</option>';
+        prices.forEach(price => {
+          const opt = document.createElement('option');
+          opt.value = price;
+          opt.textContent = `රු. ${price}`;
+          select.appendChild(opt);
+        });
+
+        document.getElementById('printPostOffice').innerHTML = formatAddressLines(settingsData.postOfficeAddress);
+        document.getElementById('printOffice').innerHTML = formatAddressLines(settingsData.officeAddress);
+      } catch (err) {
+        console.error(err);
+        select.innerHTML = '<option value="">මිල ගණන් load කළ නොහැක</option>';
+        setStatus('Settings load error: ' + err.message);
+      }
+    }
+
+    function syncFilterAndLoad() {
+      document.getElementById('filterDate').value = document.getElementById('entryDate').value;
+      loadRecords();
+    }
+
+    async function loadRecords() {
+      const dateVal = document.getElementById('filterDate').value;
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">දත්ත පූරණය වෙමින් පවතී...</td></tr>';
+
+      try {
+        const res = await fetch(`${API_URL}?action=getData&type=${MAIL_TYPE}&date=${encodeURIComponent(dateVal)}`, { cache: 'no-store' });
+        const data = await res.json();
+        const records = Array.isArray(data.records) ? data.records : [];
+        saveToHistory(records);
+        renderTable(records);
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="color:red;">දත්ත ලබාගැනීමේ දෝෂයක්: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderTable(records) {
+      currentRecords = records;
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      let total = 0;
+
+      if (!records.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center">මෙම දිනයට දත්ත නොමැත.</td></tr>';
+        document.getElementById('totalAmount').textContent = '0.00';
+        return;
+      }
+
+      records.forEach((rec, idx) => {
+        const amount = parseFloat(rec.amount) || 0;
+        total += amount;
+        const noteText = rec.note !== undefined ? rec.note : (rec.regNo || '');
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td class="text-center">${escapeHtml(rec.serialNo || '')}</td>
+          <td>${escapeHtml(rec.name || '')}</td>
+          <td>${escapeHtml(rec.address || '')}</td>
+          <td class="text-center">${escapeHtml(rec.fileNo || '')}</td>
+          <td class="text-right">${amount.toFixed(2)}</td>
+          <td class="text-center note-col">${escapeHtml(noteText || '-')}</td>
+          <td class="text-center action-col">
+            <div class="action-cell">
+              <button type="button" class="btn-edit" onclick="editRecord(${idx})">Edit</button>
+              <button type="button" class="btn-del" onclick="deleteRecord('${escapeHtml(rec.id || '')}')">Del</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('totalAmount').textContent = total.toFixed(2);
+    }
+
+    async function submitRecord() {
+      const recordData = {
+        id: document.getElementById('recordId').value,
+        date: document.getElementById('entryDate').value,
+        serialNo: document.getElementById('serialNo').value.trim(),
+        name: document.getElementById('name').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        fileNo: document.getElementById('fileNo').value.trim(),
+        amount: document.getElementById('priceSelect').value,
+        note: document.getElementById('note').value.trim()
+      };
+
+      if (!recordData.serialNo || !recordData.name || !recordData.amount) {
+        alert('කරුණාකර අනු අංකය, නම සහ ලිපි මිල තෝරන්න.');
+        return;
+      }
+
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveRecord', type: MAIL_TYPE, data: recordData })
+        });
+        saveToHistory(recordData);
+        setStatus('දත්ත සුරැකුණා!');
+        clearForm();
+        setTimeout(loadRecords, 1000);
+      } catch (err) {
+        console.error(err);
+        setStatus('Save error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Record';
+      }
+    }
+
+    function editRecord(idx) {
+      const rec = currentRecords[idx];
+      if (!rec) return;
+      document.getElementById('recordId').value = rec.id || '';
+      document.getElementById('entryDate').value = rec.date || document.getElementById('filterDate').value;
+      document.getElementById('serialNo').value = rec.serialNo || '';
+      document.getElementById('name').value = rec.name || '';
+      document.getElementById('address').value = rec.address || '';
+      document.getElementById('fileNo').value = rec.fileNo || '';
+      document.getElementById('priceSelect').value = rec.amount ? String(parseFloat(rec.amount)) : '';
+      document.getElementById('note').value = rec.note !== undefined ? rec.note : (rec.regNo || '');
+      document.getElementById('saveBtn').textContent = 'Update Record';
+    }
+
+    async function deleteRecord(id) {
+      if (!id || !confirm('මෙම record එක මකන්නද?')) return;
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'deleteRecord', type: MAIL_TYPE, id })
+      });
+      setTimeout(loadRecords, 1000);
+    }
+
+    function clearForm() {
+      closeAllSuggestions();
+      document.getElementById('recordId').value = '';
+      document.getElementById('serialNo').value = '';
+      document.getElementById('name').value = '';
+      document.getElementById('address').value = '';
+      document.getElementById('fileNo').value = '';
+      document.getElementById('priceSelect').value = '';
+      document.getElementById('note').value = '';
+      document.getElementById('saveBtn').textContent = 'Save Record';
+    }
+
+    function closePrintModal() {
+      document.getElementById('printModal').classList.remove('open');
+    }
+
+    function buildPrintableHtml() {
+      const dateStr = document.getElementById('filterDate').value || getLocalToday();
+      const postAddr = formatAddressLines(settingsData.postOfficeAddress);
+      const officeAddr = formatAddressLines(settingsData.officeAddress);
+
+      let total = 0;
+      const rowsHtml = (currentRecords || []).map(rec => {
+        const amount = parseFloat(rec.amount) || 0;
+        total += amount;
+        return `
+          <tr>
+            <td style="border:1px solid #334155;padding:7px;text-align:center;">${escapeHtml(rec.serialNo || '')}</td>
+            <td style="border:1px solid #334155;padding:7px;">${escapeHtml(rec.name || '')}</td>
+            <td style="border:1px solid #334155;padding:7px;">${escapeHtml(rec.address || '')}</td>
+            <td style="border:1px solid #334155;padding:7px;text-align:center;">${escapeHtml(rec.fileNo || '')}</td>
+            <td style="border:1px solid #334155;padding:7px;text-align:right;">${amount.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div style="font-size:14px;line-height:1.55;">
+          <div style="margin-bottom:10px;">${postAddr}</div>
+          <div style="margin-bottom:10px;font-weight:bold;">දිනය: ${escapeHtml(dateStr)}</div>
+          <div style="margin-bottom:12px;">${officeAddr}</div>
+          <h3 style="text-align:center;text-decoration:underline;margin:14px 0;">සාමාන්‍ය ලිපි තැපෑල</h3>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #334155;padding:7px;background:#f1f5f9;">අනු අංකය</th>
+                <th style="border:1px solid #334155;padding:7px;background:#f1f5f9;">නම</th>
+                <th style="border:1px solid #334155;padding:7px;background:#f1f5f9;">ලිපිනය</th>
+                <th style="border:1px solid #334155;padding:7px;background:#f1f5f9;">ගොනු අංකය</th>
+                <th style="border:1px solid #334155;padding:7px;background:#f1f5f9;">මිල (රු.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml || '<tr><td colspan="5" style="border:1px solid #334155;padding:10px;text-align:center;">දත්ත නොමැත</td></tr>'}
+            </tbody>
+            <tfoot>
+              <tr style="font-weight:bold;background:#f8fafc;">
+                <td colspan="4" style="border:1px solid #334155;padding:7px;text-align:right;">එකතුව:</td>
+                <td style="border:1px solid #334155;padding:7px;text-align:right;">${total.toFixed(2)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+    }
+
+    function printReport() {
+      const dateVal = document.getElementById('filterDate').value || getLocalToday();
+      document.getElementById('displayPrintDate').textContent = dateVal;
+      document.getElementById('printPostOffice').innerHTML = formatAddressLines(settingsData.postOfficeAddress);
+      document.getElementById('printOffice').innerHTML = formatAddressLines(settingsData.officeAddress);
+
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        document.getElementById('modalReportContent').innerHTML = buildPrintableHtml();
+        document.getElementById('printModal').classList.add('open');
+        return;
+      }
+
+      try {
+        window.print();
+      } catch (_) {
+        document.getElementById('modalReportContent').innerHTML = buildPrintableHtml();
+        document.getElementById('printModal').classList.add('open');
+      }
+    }
+  </script>
+</body>
+</html>
